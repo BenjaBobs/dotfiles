@@ -656,8 +656,20 @@ function M.run(task)
     end)
   end
 
-  overseer_task:start()
-  vim.notify("Started task: " .. command, vim.log.levels.INFO)
+  -- Overseer only creates a terminal in a normal, non-floating window.
+  -- Let the picker leave insert mode before starting, then show the float.
+  vim.cmd.stopinsert()
+  vim.schedule(function()
+    local win = require("overseer.util").get_fixed_wins()[1]
+    local started = win and vim.api.nvim_win_call(win, function()
+      return overseer_task:start()
+    end)
+    if started then
+      require("bh.features.overseer-float").open_output(overseer_task)
+    else
+      vim.notify("Failed to start task: " .. command, vim.log.levels.ERROR)
+    end
+  end)
 end
 
 function M.run_custom()
@@ -667,20 +679,12 @@ function M.run_custom()
     end
 
     local command = vim.trim(input)
-    local overseer = require("overseer")
-    local task = overseer.new_task({
-      name = "[custom] " .. command,
+    M.run({
+      display = "[custom] " .. command,
+      kind = "custom",
       cmd = command,
       cwd = vim.fn.getcwd(),
-      metadata = {
-        source = "bh.features.tasks",
-        kind = "custom",
-        command = command,
-      },
     })
-
-    task:start()
-    vim.notify("Started task: " .. command, vim.log.levels.INFO)
   end)
 end
 

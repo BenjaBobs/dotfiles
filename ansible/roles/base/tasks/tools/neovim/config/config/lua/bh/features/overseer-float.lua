@@ -101,6 +101,27 @@ local function configure_list_window(winid, with_preview)
   vim.wo[winid].signcolumn = "no"
 end
 
+function M.copy_output(task)
+  local bufnr = task:get_bufnr()
+  if not bufnr or not vim.api.nvim_buf_is_loaded(bufnr) then
+    vim.notify("Task has no output buffer", vim.log.levels.WARN)
+    return
+  end
+
+  local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+  -- Terminal buffers can include empty rows below the last output line.
+  while lines[#lines] == "" do
+    table.remove(lines)
+  end
+  if #lines == 0 then
+    vim.notify("No task output to copy", vim.log.levels.WARN)
+    return
+  end
+
+  vim.fn.setreg("+", table.concat(lines, "\n"))
+  vim.notify("Copied task output to clipboard")
+end
+
 local function close_preview()
   if preview and not preview:is_win_closed() then
     preview:dispose()
@@ -133,12 +154,17 @@ function M.open_output(task)
 
   -- `style = "minimal"` clears cursorline, and it wins over the WinEnter handler
   -- in bh.windows, so set it back explicitly like configure_list_window does.
-  vim.wo[winid].winbar = " Task Output  [q close] "
-  vim.wo[winid].wrap = false
+  vim.wo[winid].winbar = " Task Output  [Y copy output] [q close] "
+  vim.wo[winid].wrap = true
+  vim.wo[winid].linebreak = true
   vim.wo[winid].cursorline = true
   vim.wo[winid].number = false
   vim.wo[winid].relativenumber = false
   vim.wo[winid].signcolumn = "no"
+
+  vim.keymap.set("n", "Y", function()
+    M.copy_output(task)
+  end, { buffer = bufnr, silent = true, desc = "Copy task output" })
 
   -- Bound on the buffer, so it also fires if this output shows up in a window we
   -- don't track (a vsplit from the action menu, say). Close whatever we're in.

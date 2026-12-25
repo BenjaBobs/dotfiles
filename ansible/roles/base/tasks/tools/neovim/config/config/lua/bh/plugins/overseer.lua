@@ -49,6 +49,15 @@ return {
       },
     },
     actions = {
+      ["copy output"] = {
+        desc = "copy task output to the clipboard",
+        condition = function(task)
+          return task:get_bufnr() ~= nil
+        end,
+        run = function(task)
+          require("bh.features.overseer-float").copy_output(task)
+        end,
+      },
       -- Overseer's built-in open actions assume the task list is a docked side
       -- panel, so they leave our float covering the output window. Route the
       -- float variant through bh.overseer-float, which closes the list first
