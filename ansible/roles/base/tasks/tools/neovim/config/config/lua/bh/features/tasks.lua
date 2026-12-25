@@ -115,6 +115,7 @@ local function detect_project_files(root)
   local csproj_files = {}
   local tsconfig_files = {}
   local build_zig_files = {}
+  local blood_dirs = {}
 
   walk(root, function(path, name)
     if name == "package.json" then
@@ -127,6 +128,8 @@ local function detect_project_files(root)
       table.insert(tsconfig_files, path)
     elseif name == "build.zig" then
       table.insert(build_zig_files, path)
+    elseif name == "package.blood" or name == "workspace.blood" then
+      table.insert(blood_dirs, vim.fs.dirname(path))
     end
   end)
 
@@ -136,6 +139,7 @@ local function detect_project_files(root)
     csproj_files = unique_sorted_paths(csproj_files),
     tsconfig_files = unique_sorted_paths(tsconfig_files),
     build_zig_files = unique_sorted_paths(build_zig_files),
+    blood_dirs = unique_sorted_paths(blood_dirs),
   }
 end
 
@@ -432,6 +436,33 @@ local function add_typescript_tasks(root, files, tasks, seen)
   end
 end
 
+local function add_blood_tasks(root, files, tasks, seen)
+  if #files.blood_dirs == 0 or vim.fn.executable("blood") ~= 1 then
+    return
+  end
+
+  for _, cwd in ipairs(files.blood_dirs) do
+    local scope = relative_to(root, cwd)
+    local actions = { "check", "test", "lint", "bench" }
+    -- Workspace-only roots need an explicit entry for build and run.
+    if is_file(join(cwd, "package.blood")) then
+      vim.list_extend(actions, { "build", "run" })
+    end
+
+    for _, action in ipairs(actions) do
+      add_task(tasks, seen, {
+        root = root,
+        kind = "blood",
+        scope = scope == "." and "all" or scope,
+        action = action,
+        cwd = cwd,
+        cmd = "blood",
+        args = { action },
+      })
+    end
+  end
+end
+
 local function zig_build_steps(cwd)
   if vim.fn.executable("zig") ~= 1 then
     return {}
@@ -576,6 +607,7 @@ function M.collect(root)
   add_bun_tasks(root, files, tasks, seen)
   add_typescript_tasks(root, files, tasks, seen)
   add_dotnet_tasks(root, files, tasks, seen)
+  add_blood_tasks(root, files, tasks, seen)
   add_zig_tasks(root, files, tasks, seen)
 
   table.sort(tasks, function(a, b)
