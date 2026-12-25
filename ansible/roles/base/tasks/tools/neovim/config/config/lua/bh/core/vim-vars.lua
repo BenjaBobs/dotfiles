@@ -40,7 +40,7 @@ vim.opt.smartcase = true
 vim.diagnostic.config({
   underline = true,
   update_in_insert = false, -- Diagnostics are only updated when not entering text
-  virtual_lines = { current_line = true },
+  virtual_lines = require("bh.core.diagnostic-lines"),
   severity_sort = true,
   -- default for vim.diagnostic.JumpOpts sets float to false
   jump = {
