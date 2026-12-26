@@ -1,0 +1,42 @@
+namespace scratch
+
+pub fn greet() -> str {
+    "hello from scratch\n"
+}
+
+fn print_greeting() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(greet())?
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    print_greeting()?
+    try {
+        let _ = enter(10)?
+    } catch {
+        err => {
+            std.sys.Stdio.write_out("Denied: ${err}\n")?
+        }
+    }
+}
+
+@derive(Copy, Show)
+enum AdmissionError {
+    TooYoung { age: i32 },
+    InvalidAge { invalidAge: i32 }
+}
+
+@derive(Copy, Show)
+struct TooYoung {
+    age: i32
+}
+
+@derive(Copy, Show)
+struct InvalidAge {
+    invalidAge: i32
+}
+
+fn enter(age: i32) -> str fails { AdmissionError } {
+    if age < 0 { fail AdmissionError.InvalidAge { invalidAge: age } }
+    if age < 18 { fail AdmissionError.TooYoung { age } }
+    "Welcome!"
+}

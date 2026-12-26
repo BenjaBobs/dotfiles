@@ -30,6 +30,7 @@ return {
     vim.api.nvim_create_autocmd("FileType", {
       pattern = "blood",
       callback = function(ev)
+        require("bh.features.blood").attach(ev.buf)
         if vim.treesitter.highlighter.active[ev.buf] then
           vim.wo[0][0].foldmethod = "expr"
           vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
@@ -42,8 +43,13 @@ return {
       cmd = { "blood", "lsp" },
       cmd_env = { BLOOD_TOOLCHAIN_AUTO = "0", BLOOD_CALLS = "off" },
       filetypes = { "blood" },
-      -- Prefer the enclosing workspace over an individual member package.
-      root_markers = { "workspace.blood", "package.blood", ".git" },
+      -- Compiler snapshots are not project files; never send them to the LSP.
+      root_dir = function(buf, on_dir)
+        if vim.b[buf].blood_root then
+          return
+        end
+        on_dir(require("bh.features.blood.resolve").project_root(buf) or vim.fs.root(buf, ".git"))
+      end,
     })
     vim.lsp.enable("blood")
   end,

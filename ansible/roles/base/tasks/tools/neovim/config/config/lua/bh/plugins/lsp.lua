@@ -401,7 +401,12 @@ return {
           end
         end
 
+        -- Keep filetype-owned mappings when a client attaches or restarts.
+        local overrides = vim.b[args.buf].lsp_keymap_overrides
         local mapN = function(keys, action, description)
+          if overrides and overrides[keys] then
+            return
+          end
           vim.keymap.set("n", keys, action, { buffer = args.buf, silent = true, noremap = true, desc = description })
         end
 
@@ -437,7 +442,7 @@ return {
         end, "Goto T[y]pe Definition")
         -- NOTE: `<leader>fs` (document symbols) is mapped globally in
         -- `bh.plugins.snacks`, so it can fall back to Treesitter in buffers
-        -- without a language server. Workspace symbols are LSP-only.
+        -- without a language server. Filetypes can provide their own workspace picker.
         mapN("<leader>fS", function()
           Snacks.picker.lsp_workspace_symbols()
         end, "[F]ind LSP Workspace [S]ymbols")
