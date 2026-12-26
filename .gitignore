@@ -1,2 +1,3 @@
 ansible/collections/
 nvim.log
+.alta/tasks/
