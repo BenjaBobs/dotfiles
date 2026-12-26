@@ -41,6 +41,11 @@ policy from the installed compiler's capabilities.
 
 ## Companion checks
 
+- `nvim --clean --headless -c 'luafile tests/picker.lua'` uses the real Snacks
+  picker and insert-mode Enter to check that Code Find opens the previewed
+  `std.Box` source read-only in the original window. It needs Snacks on
+  `runtimepath` or installed under Neovim's data `lazy/snacks.nvim` directory.
+
 - `nvim --clean -l tests/blood-navigation.lua` checks the mapped behavior with a
   real compiler, LSP and installed Blood parser. It captures Snacks picker inputs
   instead of opening the UI. Simulated native replies cover precedence, empty
